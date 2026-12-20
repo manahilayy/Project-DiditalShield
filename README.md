@@ -2,66 +2,136 @@
 
 ### Your Digital Rights. Your Protection.
 
-DigitalShield is an AI-powered digital rights assistant designed to help Pakistani internet users understand their digital rights and find guidance when facing online harassment, identity theft, scams, account hacking, or misuse of personal information.
+DigitalShield is an AI-powered digital rights assistant designed to help Pakistani internet users understand their digital rights and access practical guidance when facing online harassment, identity theft, online scams, account hacking, or misuse of personal information.
 
-## Features
+The project combines Retrieval-Augmented Generation (RAG) with a curated knowledge base to provide informative, context-aware responses about digital safety and cybercrime awareness in Pakistan.
 
-- AI-powered digital rights assistance
-- Retrieval-Augmented Generation (RAG) for knowledge-based responses
-- Digital rights glossary and reference materials
-- Guidance on reporting cybercrime and online abuse
-- Groq-powered AI response generation
+---
 
-## Technology Stack
+## ✨ Features
 
-- Python
-- Streamlit
-- Groq API
-- Retrieval-Augmented Generation (RAG)
-- Sentence Transformers
-- FAISS
-- GitHub
+- **AI-Powered Digital Rights Assistance:** Ask questions about digital safety, online abuse, scams and privacy.
+- **Retrieval-Augmented Generation (RAG):** Retrieves relevant information from a curated knowledge base to support AI-generated responses.
+- **Digital Rights Knowledge Base:** Includes cybersecurity terminology, digital rights resources, guides and relevant Pakistani cybercrime laws.
+- **Cybercrime Reporting Guidance:** Helps users understand available reporting channels and possible next steps.
+- **Interactive Streamlit Interface:** Provides an accessible interface with navigation and an AI chat assistant.
+- **Groq-Powered Response Generation:** Uses the Groq API to generate AI responses.
 
-## Project Structure
+## 🛠️ Technology Stack
 
-- `app.py` — Main Streamlit application
-- `backend/` — AI response handling and Groq integration
-- `knowledge_base/` — Glossary, laws, and reference documents
-- `rag/` — Document processing, embeddings, retrieval, and RAG pipeline
-- `utils/` — Helper functions
-- `tests/` — Project tests
-- `docs/` — Project documentation
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| Streamlit | User interface |
+| Groq API | AI response generation |
+| Retrieval-Augmented Generation (RAG) | Knowledge-grounded question answering |
+| Sentence Transformers | Text embeddings |
+| FAISS | Vector similarity search |
+| Git & GitHub | Version control and collaboration |
 
-## Setup
+## 📁 Project Structure
 
-1. Clone the repository.
-2. Install dependencies:
+```text
+Project-DiditalShield/
+│
+├── backend/
+│   ├── groq_client.py
+│   ├── response_handler.py
+│   └── ...
+│
+├── docs/
+│
+├── knowledge_base/
+│   ├── glossary/
+│   ├── guides/
+│   └── laws/
+│
+├── rag/
+│   ├── app.py
+│   ├── ingestion.py
+│   ├── embeddings.py
+│   ├── retrieval.py
+│   ├── generator.py
+│   └── rag_pipeline.py
+│
+├── tests/
+│   └── test_cases.py
+│
+├── utils/
+│
+├── requirements.txt
+├── .env.example
+└── README.md
+```
 
-   `pip install -r requirements.txt`
+*Note: The structure above highlights the main project components. Some folders may contain additional files.*
 
-3. Create a `.env` file using `.env.example` as a template.
-4. Add your own Groq API key to `.env`.
-5. Run the application:
+## ⚙️ Installation and Setup
 
-   `streamlit run app.py`
+Follow these steps to run DigitalShield locally.
 
-## Important
+### 1. Clone the Repository
 
-DigitalShield provides general educational information and guidance. It is not a substitute for professional legal advice or official authorities.
+```bash
+git clone https://github.com/manahilayy/Project-DiditalShield.git
+```
 
-## Team Collaboration
+### 2. Navigate to the Project Directory
 
-This project is developed collaboratively. Individual modules are maintained by assigned team members and integrated into the main application.
+```bash
+cd Project-DiditalShield
+```
 
-Testing
+### 3. Create a Virtual Environment (Recommended)
 
-Testing is an important part of the DigitalShield project to ensure that the system provides reliable and relevant responses.
+```bash
+python -m venv venv
+```
 
-Test Cases
+Activate it on Windows:
 
-A collection of test scenarios has been prepared in "tests/test_cases.py" to evaluate different types of user queries.
+```powershell
+venv\Scripts\activate
+```
 
-The test scenarios cover:
+### 4. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Configure Environment Variables
+
+Create a `.env` file in the project root directory using `.env.example` as a template.
+
+Add your own Groq API key:
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+GROQ_MODEL=openai/gpt-oss-120b
+```
+
+Replace the placeholder with your own API key.
+
+**Important:** Never upload your actual `.env` file or API key to GitHub.
+
+### 6. Run the Application
+
+From the project root directory, execute:
+
+```bash
+python -m streamlit run rag/app.py
+```
+
+The application will open in your browser.
+
+---
+
+## 🧪 Testing
+
+Testing scenarios have been prepared in `tests/test_cases.py` to support the evaluation of DigitalShield.
+
+The prepared scenarios cover:
 
 1. Online harassment
 2. Identity theft
@@ -70,12 +140,49 @@ The test scenarios cover:
 5. Out-of-scope questions
 6. Unsupported legal questions
 
-Running the Test Scenarios
+### Running the Test Scenarios
 
-Run the following command from the project root directory:
+From the project root directory, run:
 
+```bash
 python tests/test_cases.py
+```
 
-This displays the prepared test scenarios. These scenarios are intended to support the testing of DigitalShield's responses.
+**Testing Note:** This command displays the prepared test scenarios. It does not automatically evaluate AI-generated responses or verify the complete RAG pipeline.
 
-Note: Running this file displays the test cases; it does not automatically test the application's AI responses or verify the RAG pipeline.
+---
+
+## 👥 Team Contributions
+
+DigitalShield is a collaborative project developed by:
+
+| Team Member | Contribution |
+|---|---|
+| **Manahil Wazir** | Project leadership, Streamlit application and UI development, integration and coordination |
+| **Emaan Mubashir** | Retrieval-Augmented Generation (RAG) implementation |
+| **Malaika Faryad** | Backend modules for online harassment, scams, identity theft and privacy violations |
+| **Eman Ali** | Testing and evaluation |
+
+---
+
+## 🚀 Future Improvements
+
+Potential areas for further development include:
+
+- Expanding the digital rights knowledge base.
+- Improving response accuracy and retrieval quality.
+- Adding more comprehensive automated testing.
+- Enhancing the user interface and accessibility.
+- Expanding coverage of Pakistani cybercrime reporting resources.
+
+## ⚖️ Disclaimer
+
+DigitalShield provides general educational information and digital safety guidance. It is not a substitute for professional legal advice, official legal interpretation or assistance from relevant authorities.
+
+Users should verify important legal information through official sources and contact the appropriate authorities when necessary.
+
+---
+
+## 💙 Project
+
+**DigitalShield — Your Digital Rights. Your Protection.**

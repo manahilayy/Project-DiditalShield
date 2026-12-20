@@ -1,29 +1,52 @@
+
+"""
+DigitalShield - Semantic Embeddings
+
+Converts knowledge-base text into numerical vectors
+using the Sentence Transformers model.
+"""
+
 import numpy as np
-import hashlib
+from sentence_transformers import SentenceTransformer
+
+
+# Load the model once and reuse it
+_model = None
+
+
+def get_model():
+    global _model
+
+    if _model is None:
+        _model = SentenceTransformer("all-MiniLM-L6-v2")
+
+    return _model
 
 
 def create_embeddings(chunks):
-    embeddings = []
+    """
+    Generate semantic embeddings for text chunks.
 
-    for chunk in chunks:
-        text = chunk["text"].lower()
-        vector = np.zeros(384, dtype="float32")
+    Accepts a list of dictionaries containing 'text'
+    or a list of plain text strings.
 
-        words = text.split()
+    Returns a NumPy array of float32 vectors.
+    """
 
-        for word in words:
-            index = int(
-                hashlib.md5(word.encode()).hexdigest(),
-                16
-            ) % 384
+    if not chunks:
+        return np.empty((0, 384), dtype="float32")
 
-            vector[index] += 1
+    texts = [
+        item["text"] if isinstance(item, dict) else item
+        for item in chunks
+    ]
 
-        norm = np.linalg.norm(vector)
+    model = get_model()
 
-        if norm > 0:
-            vector = vector / norm
+    embeddings = model.encode(
+        texts,
+        convert_to_numpy=True,
+        normalize_embeddings=True
+    )
 
-        embeddings.append(vector)
-
-    return np.array(embeddings, dtype="float32")
+    return np.asarray(embeddings, dtype="float32")

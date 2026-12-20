@@ -1,292 +1,678 @@
-import streamlit as st
-from rag_pipeline import ask_question
 
-st.set_page_config(
-    page_title="DigitalShield | Digital Rights Assistant",
-    page_icon="🛡️",
-    layout="wide"
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+import streamlit as st
+from rag.rag_pipeline import ask_question
+
+from backend import (
+    online_harassment,
+    online_scams,
+    identity_theft,
+    privacy_violations,
+    reporting_channels,
 )
 
-# Professional styling
+
+# ==================================================
+# PAGE CONFIGURATION
+# ==================================================
+
+st.set_page_config(
+    page_title="DigitalShield | Digital Safety Assistant",
+    page_icon="🛡️",
+    layout="wide",
+)
+
+
+# ==================================================
+# STYLING
+# ==================================================
+
 st.markdown("""
 <style>
+
 .stApp {
-    background-color: #f5f8fc;
+    background: linear-gradient(135deg, #f4f7fc, #eaf0fa);
 }
+
 .block-container {
     padding-top: 2rem;
+    padding-bottom: 3rem;
 }
+
+h1, h2, h3 {
+    color: #17365d;
+}
+
+[data-testid="stSidebar"] {
+    background-color: #102b4e;
+}
+
+[data-testid="stSidebar"] * {
+    color: white;
+}
+
+div.stButton > button {
+    background-color: #1769aa;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-weight: 600;
+    min-height: 44px;
+}
+
+div.stButton > button:hover {
+    background-color: #0e4f87;
+    color: white;
+}
+
+/* HOME PAGE CARDS */
+
+.info-card {
+    background-color: white;
+    padding: 24px;
+    border-radius: 14px;
+    border-left: 5px solid #1769aa;
+
+    height: 230px !important;
+    min-height: 230px !important;
+    max-height: 230px !important;
+
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 12px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+
+    box-shadow: 0 3px 12px rgba(23, 54, 93, 0.09);
+}
+
+.info-card h3 {
+    margin-top: 0;
+    color: #17365d;
+    font-size: 21px;
+}
+
+.info-card p {
+    color: #455a73;
+    line-height: 1.7;
+    font-size: 15px;
+}
+
+/* HERO */
+
 .hero {
-    background: linear-gradient(120deg, #102b50, #176b87);
-    padding: 45px 30px;
-    border-radius: 18px;
+    background: linear-gradient(120deg, #102b4e, #1769aa);
+    padding: 35px;
+    border-radius: 16px;
     color: white;
-    text-align: center;
+    margin-bottom: 25px;
 }
-.hero h1 {
+
+.hero h1, .hero p {
     color: white;
-    font-size: 42px;
 }
-.hero p {
-    color: #e5f1fa;
-    font-size: 18px;
+
+/* PROMINENT AI INPUT PANEL */
+
+.ai-input-panel {
+    background: linear-gradient(135deg, #d8eaff, #edf5ff);
+    border: 2px solid #1769aa;
+    border-radius: 16px;
+    padding: 23px 25px;
+    margin: 20px 0 14px 0;
+    box-shadow: 0 5px 18px rgba(23, 105, 170, 0.14);
 }
-.section-title {
-    color: #123456;
-    font-size: 25px;
-    font-weight: bold;
+
+.ai-input-panel h3 {
+    color: #102f53;
+    font-size: 23px;
+    margin-top: 0;
+    margin-bottom: 8px;
 }
+
+.ai-input-panel p {
+    color: #405b78;
+    font-size: 15px;
+    margin-bottom: 0;
+}
+
+/* FORM */
+
+[data-testid="stForm"] {
+    background: white;
+    border: 2px solid #1769aa;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 4px 14px rgba(23, 54, 93, 0.10);
+    margin-bottom: 15px;
+}
+
+[data-testid="stForm"] label {
+    color: #17365d !important;
+    font-weight: 700;
+}
+
+[data-testid="stForm"] input {
+    min-height: 48px;
+    border-radius: 9px;
+    border: 1px solid #9bb8d7;
+    font-size: 15px;
+}
+
+[data-testid="stFormSubmitButton"] button {
+    background-color: #1769aa;
+    color: white;
+    border-radius: 9px;
+    min-height: 48px;
+    font-weight: 700;
+    font-size: 16px;
+}
+
+[data-testid="stFormSubmitButton"] button:hover {
+    background-color: #0e4f87;
+    color: white;
+}
+
+[data-testid="stChatMessage"] {
+    border-radius: 12px;
+}
+
+/* MOBILE */
+
+@media (max-width: 768px) {
+    .hero {
+        padding: 24px;
+    }
+
+    .info-card {
+        height: 230px !important;
+        min-height: 230px !important;
+        max-height: 230px !important;
+    }
+
+    .ai-input-panel {
+        padding: 17px;
+    }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
-# Sidebar
-st.sidebar.title("🛡️ DigitalShield")
-st.sidebar.caption("Your Digital Safety Partner")
+
+# ==================================================
+# SESSION STATE
+# ==================================================
+
+if "page_navigation" not in st.session_state:
+    st.session_state.page_navigation = "Home"
+
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+
+if "last_ai_error" not in st.session_state:
+    st.session_state.last_ai_error = None
+
+
+def go_to_page(destination):
+    st.session_state.page_navigation = destination
+
+
+# ==================================================
+# NAVIGATION
+# ==================================================
+
+PAGES = [
+    "Home",
+    "AI Assistant",
+    "Digital Safety Tips",
+    "Cybercrime Reporting Guide",
+    "About",
+]
 
 page = st.sidebar.radio(
     "Navigation",
-    [
-        "Home",
-        "AI Assistant",
-        "Digital Safety Tips",
-        "Cybercrime Reporting Guide",
-        "About"
-    ]
+    PAGES,
+    key="page_navigation",
 )
 
-# HOME PAGE
+st.sidebar.markdown("---")
+st.sidebar.markdown("### 🛡️ DigitalShield")
+st.sidebar.caption("Your digital safety companion")
+
+
+# ==================================================
+# BACKEND DOCUMENTS
+# ==================================================
+
+DOCUMENT_MODULES = [
+    online_harassment,
+    online_scams,
+    identity_theft,
+    privacy_violations,
+    reporting_channels,
+]
+
+DOCUMENTS = []
+
+for module in DOCUMENT_MODULES:
+    try:
+        DOCUMENTS.append(module.get_document())
+    except Exception as error:
+        st.sidebar.warning(
+            f"Could not load {module.__name__}: {error}"
+        )
+
+
+# ==================================================
+# AI INPUT COMPONENT
+# ==================================================
+
+def render_question_input():
+
+    with st.form(
+        key="ai_question_form",
+        clear_on_submit=True,
+    ):
+
+        question = st.text_input(
+            "Your question",
+            placeholder=(
+                "Example: I got scammed on Instagram. What should I do?"
+            ),
+        )
+
+        submitted = st.form_submit_button(
+            "Send Question  ➤",
+            use_container_width=True,
+        )
+
+    return submitted, question
+
+
+# ==================================================
+# PROCESS AI QUESTION
+# ==================================================
+
+
+def process_question(question):
+
+    st.session_state.last_ai_error = None
+
+    previous_history = list(
+        st.session_state.chat_history
+    )
+
+    # Include recent conversation so follow-up questions
+    # retain their context without requiring a pipeline change.
+    conversation_context = ""
+
+    if previous_history:
+        conversation_context = "\n".join(
+            f"{'User' if message['role'] == 'user' else 'DigitalShield'}: "
+            f"{message['content']}"
+            for message in previous_history[-8:]
+        )
+
+    contextual_question = question
+
+    if conversation_context:
+        contextual_question = (
+            "Previous conversation:\n"
+            + conversation_context
+            + "\n\nCurrent question:\n"
+            + question
+            + "\n\nAnswer the current question using the previous "
+              "conversation for context. Do not simply repeat "
+              "the previous answer."
+        )
+
+    st.session_state.chat_history.append({
+        "role": "user",
+        "content": question,
+    })
+
+    try:
+        with st.spinner(
+            "DigitalShield is reviewing your question..."
+        ):
+            answer = ask_question(contextual_question)
+
+    except Exception as error:
+        st.session_state.last_ai_error = (
+            f"{type(error).__name__}: {error}"
+        )
+
+        answer = (
+            "I couldn't generate a response this time. "
+            "Please check the technical error displayed above."
+        )
+
+    st.session_state.chat_history.append({
+        "role": "assistant",
+        "content": answer,
+    })
+
+    st.rerun()
+
+
+# ==================================================
+# HOME
+# ==================================================
+
 if page == "Home":
 
     st.markdown("""
     <div class="hero">
-        <h1>🛡️ DigitalShield</h1>
-        <p>Your AI-Powered Digital Rights Assistant</p>
-        <p>Stay Safe. Stay Informed. Stay Protected.</p>
+        <h1>🛡️ Welcome to DigitalShield</h1>
+        <p>
+        Understand digital threats, protect your online identity,
+        and learn how to respond to cybercrime.
+        </p>
     </div>
     """, unsafe_allow_html=True)
 
-    st.write("")
-    st.markdown('<p class="section-title">Protect Yourself in the Digital World</p>',
-                unsafe_allow_html=True)
+    st.subheader("Your Digital Safety Starts Here")
 
     st.write(
-        "DigitalShield helps Pakistani internet users understand "
-        "digital rights, online harassment, cybercrime and online safety."
+        "DigitalShield is an AI-powered digital safety assistant "
+        "designed to help users understand online risks and find "
+        "practical guidance, particularly in the Pakistani context."
     )
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2 = st.columns(2, gap="large")
 
     with col1:
-        st.info("🛡️ **Online Harassment**\n\nLearn how to respond to cyberbullying and threats.")
+
+        st.markdown("""
+        <div class="info-card">
+            <h3>🤖 AI Digital Safety Assistant</h3>
+            <p>
+            Ask questions about scams, harassment, privacy,
+            identity theft and digital rights.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.button(
+            "Ask AI Assistant",
+            type="primary",
+            on_click=go_to_page,
+            args=("AI Assistant",),
+            use_container_width=True,
+        )
 
     with col2:
-        st.info("🔒 **Identity Protection**\n\nUnderstand how to protect personal information.")
+
+        st.markdown("""
+        <div class="info-card">
+            <h3>📚 Digital Safety Resources</h3>
+            <p>
+            Explore information about online threats,
+            account protection and cybercrime reporting.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.button(
+            "Explore Safety Tips",
+            on_click=go_to_page,
+            args=("Digital Safety Tips",),
+            use_container_width=True,
+        )
+
+    st.markdown("---")
+    st.subheader("What Can DigitalShield Help With?")
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    with col1:
+        st.markdown("### 🎭")
+        st.write("Identity Theft")
+
+    with col2:
+        st.markdown("### 🚨")
+        st.write("Online Scams")
 
     with col3:
-        st.info("⚠️ **Online Scams**\n\nLearn how to recognize suspicious online activity.")
+        st.markdown("### 💬")
+        st.write("Online Harassment")
 
-    st.write("")
-    if st.button("Ask AI Assistant", type="primary"):
-        st.session_state["selected_page"] = "AI Assistant"
-        st.rerun()
+    with col4:
+        st.markdown("### 🔒")
+        st.write("Privacy Violations")
 
-#  AI ASSISTANT PAGE
+
+# ==================================================
+# AI ASSISTANT
+# ==================================================
+
 elif page == "AI Assistant":
 
-    st.title("💬 DigitalShield AI Assistant")
-    st.write("Ask questions about online safety and digital rights.")
+    st.title("🤖 DigitalShield AI Assistant")
 
-    # Initialize chat history
-    if "chat_history" not in st.session_state:
-        st.session_state.chat_history = []
+    # Show saved technical errors after reruns.
+    if st.session_state.last_ai_error:
 
-    question = st.text_area(
-        "Enter your question:",
-        placeholder="Example: What should I do if someone harasses me online?"
-    )
+        st.error(
+            "Technical error: "
+            + st.session_state.last_ai_error
+        )
 
-    if st.button("Get Answer", type="primary"):
+    # FIRST VISIT: INPUT AT THE TOP
 
-        if question.strip():
+    if not st.session_state.chat_history:
 
-            with st.spinner("DigitalShield is preparing your answer..."):
+        st.markdown("""
+        <div class="ai-input-panel">
+            <h3>💬 How can DigitalShield help you?</h3>
+            <p>
+            Describe what happened or ask a digital safety question.
+            You can also ask follow-up questions.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
 
-                try:
-                    answer = ask_question(question)
+        submitted, question = render_question_input()
 
-                    st.session_state.chat_history.append({
-                        "question": question,
-                        "answer": answer
-                    })
+        if submitted:
 
-                except Exception as e:
-                    st.error(f"Error: {e}")
+            if question.strip():
+                process_question(question.strip())
+            else:
+                st.warning("Please enter a question first.")
 
-        else:
-            st.warning("Please enter a question.")
+        st.info(
+            "Your conversation will appear here after you ask "
+            "your first question."
+        )
 
-    # Display chat history
-    st.subheader("📚 Chat History")
-
-    if st.session_state.chat_history:
-
-        for i, chat in enumerate(reversed(st.session_state.chat_history), 1):
-
-            with st.expander(f"Question {i}: {chat['question']}"):
-
-                st.markdown("**Your Question:**")
-                st.write(chat["question"])
-
-                st.markdown("**DigitalShield Response:**")
-                st.write(chat["answer"])
-
-        if st.button("Clear Chat History"):
-            st.session_state.chat_history = []
-            st.rerun()
+    # AFTER FIRST MESSAGE: CONVERSATION FIRST, INPUT AT BOTTOM
 
     else:
-        st.info("Your previous questions will appear here.")
-# SAFETY TIPS PAGE
+
+        for message in st.session_state.chat_history:
+
+            with st.chat_message(message["role"]):
+                st.markdown(message["content"])
+
+        st.markdown("---")
+
+        st.markdown("""
+        <div class="ai-input-panel">
+            <h3>💬 Continue your conversation</h3>
+            <p>
+            Ask a follow-up question or tell DigitalShield more
+            about your situation.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        submitted, question = render_question_input()
+
+        if submitted:
+
+            if question.strip():
+                process_question(question.strip())
+            else:
+                st.warning("Please enter a question first.")
+
+        if st.button(
+            "🗑️ Clear Conversation",
+            key="clear_chat",
+        ):
+            st.session_state.chat_history = []
+            st.session_state.last_ai_error = None
+            st.rerun()
+
+
+# ==================================================
+# DIGITAL SAFETY TIPS
+# ==================================================
+
 elif page == "Digital Safety Tips":
 
     st.title("🔐 Digital Safety Tips")
 
-    st.subheader("1. Protect Your Personal Information")
-    st.write("Avoid sharing passwords, OTPs and sensitive personal information.")
+    tips = [
+        (
+            "Use Strong Passwords",
+            "Create unique passwords for different accounts."
+        ),
+        (
+            "Enable Two-Factor Authentication",
+            "Add another layer of protection to important accounts."
+        ),
+        (
+            "Avoid Suspicious Links",
+            "Avoid unexpected links and attachments from unknown sources."
+        ),
+        (
+            "Protect Personal Information",
+            "Never share passwords, OTPs or sensitive financial details."
+        ),
+        (
+            "Check Account Activity",
+            "Review login activity and remove unfamiliar devices."
+        ),
+        (
+            "Keep Devices Updated",
+            "Install trusted software and security updates."
+        ),
+        (
+            "Preserve Evidence",
+            "Keep screenshots, messages, links and transaction records "
+            "if you experience fraud or harassment."
+        ),
+    ]
 
-    st.subheader("2. Use Strong Passwords")
-    st.write("Create unique passwords and enable two-factor authentication.")
+    for title, description in tips:
 
-    st.subheader("3. Avoid Online Scams")
-    st.write("Do not click suspicious links or share banking details with unknown people.")
+        with st.expander(title):
+            st.write(description)
 
-    st.subheader("4. Report Online Harassment")
-    st.write("Save screenshots and relevant links before reporting abusive content.")
 
-    st.subheader("5. Secure Your Social Media")
-    st.write("Review privacy settings and block suspicious accounts.")
-
+# ==================================================
 # CYBERCRIME REPORTING GUIDE
+# ==================================================
+
 elif page == "Cybercrime Reporting Guide":
 
-    st.title("🇵🇰 Pakistan Cybercrime Reporting Guide")
+    st.title("🚨 Cybercrime Reporting Guide")
 
-    st.write(
-        "Learn how to report online harassment, scams, "
-        "identity theft and other cybercrimes in Pakistan."
-    )
+    st.write("Important steps when experiencing cybercrime:")
 
-    st.warning(
-        "This is an educational guide. It does not submit "
-        "complaints on your behalf."
-    )
+    steps = [
+        "Stay calm and avoid responding impulsively.",
+        "Save screenshots, messages, URLs and relevant evidence.",
+        "Do not delete important conversations.",
+        "Secure affected accounts and change compromised passwords.",
+        "Contact your bank immediately if financial information is involved.",
+        "Use the appropriate official reporting channel.",
+    ]
 
-    st.subheader("1. Where to Report Cybercrime")
+    for number, step in enumerate(steps, start=1):
+        st.write(f"**{number}.** {step}")
 
-    st.write("National Cyber Crime Investigation Agency (NCCIA)")
+    st.markdown("---")
+    st.subheader("DigitalShield Reporting Resources")
 
-    st.markdown("**Helpline:** 1799")
+    for document in DOCUMENTS:
 
-    st.link_button(
-        "Visit Official NCCIA Complaint Portal",
-        "https://complaint.nccia.gov.pk/"
-    )
-
-    st.link_button(
-        "Visit NCCIA Official Website",
-        "https://www.nccia.gov.pk/"
-    )
-
-    st.divider()
-
-    st.subheader("2. How to Report a Cybercrime")
-
-    st.write("Follow these steps:")
-
-    st.markdown("""
-    1. Save screenshots of messages and suspicious activity.
-    2. Record dates, times and usernames.
-    3. Save relevant profile links and URLs.
-    4. Keep transaction receipts if money is involved.
-    5. Contact NCCIA through its official helpline or portal.
-    6. Provide accurate information when submitting your complaint.
-    """)
-
-    st.divider()
-
-    st.subheader("3. Types of Cybercrime")
-
-    with st.expander("Online Harassment"):
-        st.write(
-            "Save threatening messages, screenshots and profile links. "
-            "Report the incident to NCCIA."
+        title = document.get("title", "Resource")
+        content = document.get("content", "")
+        filename = document.get(
+            "file_name",
+            "digitalshield_resource.txt",
         )
 
-    with st.expander("Online Scams and Financial Fraud"):
-        st.write(
-            "Contact your bank or digital wallet provider immediately. "
-            "Keep transaction IDs and payment receipts."
-        )
+        with st.expander(title):
 
-    with st.expander("Identity Theft"):
-        st.write(
-            "Save evidence of fake profiles or misuse of personal details. "
-            "Report the account to the platform and NCCIA."
-        )
+            st.write(content or "No content available.")
 
-    with st.expander("Online Blackmail"):
-        st.write(
-            "Do not pay or send additional information. Preserve evidence "
-            "and seek help through official reporting channels."
-        )
+            st.download_button(
+                "Download Resource",
+                data=content,
+                file_name=filename,
+                mime="text/plain",
+                key=f"download_{document.get('id', title)}",
+            )
 
-    st.divider()
+    st.markdown("---")
+    st.subheader("Official Reporting")
 
-    st.subheader("4. Emergency Help")
-
-    st.error(
-        "If you are in immediate physical danger, call Police 15."
+    st.markdown(
+        "[NCCIA Complaint Portal](https://complaint.nccia.gov.pk/)"
     )
-
-    st.write("Rescue and ambulance: 1122, where available.")
-
-    st.divider()
-
-    st.subheader("5. Important Safety Advice")
-
-    st.markdown("""
-    - Never share your password or OTP.
-    - Do not pay unknown people claiming they can remove complaints.
-    - Keep original evidence safe.
-    - Use official government websites only.
-    - Do not share sensitive personal information unnecessarily.
-    """)
 
     st.caption(
-        "Information provided for educational purposes. "
-        "Verify current procedures with NCCIA."
+        "Verify current reporting procedures through official channels."
     )
 
-# ABOUT PAGE
+
+# ==================================================
+# ABOUT
+# ==================================================
+
 elif page == "About":
 
-    st.title("About DigitalShield")
+    st.title("ℹ️ About DigitalShield")
 
     st.write("""
-    DigitalShield is an AI-powered digital rights assistance platform
-    designed for Pakistani internet users.
+    DigitalShield is an AI-powered digital safety and awareness
+    project designed to help people understand common cyber threats
+    and make safer decisions online.
 
-    Its purpose is to help users understand online harassment,
-    identity theft, online scams and digital safety.
+    It uses Retrieval-Augmented Generation (RAG) to retrieve
+    information from its cybersecurity knowledge base before
+    generating responses.
 
-    **Technology Used:**
-    - Python
-    - Streamlit
-    - Retrieval-Augmented Generation (RAG)
-    - FAISS
-    - Groq API
+    The assistant also uses conversation history to understand
+    follow-up questions and provide more relevant guidance.
     """)
 
-# Footer
-st.divider()
-st.caption("DigitalShield | AI-Powered Digital Rights Assistant | Pakistan")
+    st.markdown("---")
+    st.subheader("Core Features")
+
+    st.markdown("""
+    - AI-powered digital safety assistance
+    - Retrieval-Augmented Generation
+    - Conversational follow-up support
+    - Cybersecurity knowledge base
+    - Digital safety awareness resources
+    - Cybercrime reporting guidance
+    """)
+
+    st.markdown("---")
+
+    st.caption(
+        "DigitalShield | Promoting awareness, privacy and safer digital experiences."
+    )

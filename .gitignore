@@ -1,26 +1,31 @@
-# Environment variables
+
+# Environment variables and secrets
 .env
 .env.*
-
-# Keep the example template
 !.env.example
 
-# Python
+# Python virtual environments
+venv/
+.venv/
+env/
+
+# Python cache
 __pycache__/
 *.py[cod]
 *.pyo
 
-# Virtual environment
-venv/
-.venv/
+# Streamlit
+.streamlit/secrets.toml
 
-# IDE
+# IDE files
 .vscode/
+.idea/
 
-# Operating system
+# Operating system files
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Generated data
-*.faiss
-*.index
+# Temporary files and logs
+*.log
+*.tmp

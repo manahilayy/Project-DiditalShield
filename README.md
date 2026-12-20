@@ -52,3 +52,30 @@ DigitalShield provides general educational information and guidance. It is not a
 ## Team Collaboration
 
 This project is developed collaboratively. Individual modules are maintained by assigned team members and integrated into the main application.
+
+Testing
+
+Testing is an important part of the DigitalShield project to ensure that the system provides reliable and relevant responses.
+
+Test Cases
+
+A collection of test scenarios has been prepared in "tests/test_cases.py" to evaluate different types of user queries.
+
+The test scenarios cover:
+
+1. Online harassment
+2. Identity theft
+3. Online scams
+4. Privacy violations
+5. Out-of-scope questions
+6. Unsupported legal questions
+
+Running the Test Scenarios
+
+Run the following command from the project root directory:
+
+python tests/test_cases.py
+
+This displays the prepared test scenarios. These scenarios are intended to support the testing of DigitalShield's responses.
+
+Note: Running this file displays the test cases; it does not automatically test the application's AI responses or verify the RAG pipeline.
